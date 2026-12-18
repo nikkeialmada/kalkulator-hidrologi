@@ -41,6 +41,8 @@ tr.rec td{background:var(--soft);font-weight:600}
 .err{color:var(--warn);font-weight:600}
 button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 button.ghost{background:transparent;color:var(--accent)}
+button.rowload{background:transparent;border:none;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
+button.rowload:hover{color:var(--ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 svg{width:100%;height:auto;display:block}
 svg .ln{stroke:var(--ink);fill:none;stroke-width:2}
@@ -132,6 +134,10 @@ function solveY(D,q,S,n,maxf){let lo=1e-3,hi=maxf;for(let i=0;i<80;i++){const mi
 const baseG='Rekomendasi = 1 pipa dengan diameter terkecil yang cukup menurut kapasitas (y/D maksimal). Pipa 2 sampai 4 hanya alternatif bila kecepatan perlu diturunkan. Batas kecepatan maksimum tidak ada nilai bawaan: isi sesuai standar Anda. Kecepatan minimum 0,6 m/s mengikuti Pedoman Bina Marga 15/P/BM/2021 (cek ulang di dokumen asli). Inlet (headwater), panjang dan timbunan belum dihitung.';
 let cur=null,rows=[];
 try{rows=JSON.parse(localStorage.getItem('kdp_rows')||'[]')}catch(e){rows=[]}
+const FIELD_IDS=['nama','A','ez','er','L','Lu','C','R','Sd','b','ang','fb','nd','rd','Sg','ng','fill','vmax','vmin','dlist'];
+function snapshotInputs(){const snap={};FIELD_IDS.forEach(id=>{const el=$(id);if(el)snap[id]=el.value});return snap}
+function restoreInputs(snap){FIELD_IDS.forEach(id=>{if(id in snap){const el=$(id);if(el)el.value=snap[id]}});calc()}
+function esc(s){return String(s).replace(/</g,'&lt;')}
 function sketch(b,h,H,T,ang){
   const s=Math.min(280/T,150/H),cx=210,y0=40,x1=cx-T/2*s,x2=cx+T/2*s,xb1=cx-b/2*s,xb2=cx+b/2*s,yb=y0+H*s,yw=y0+(H-h)*s;
   const xw1=xb1-(xb1-x1)*(h/H),xw2=xb2+(x2-xb2)*(h/H);
@@ -169,7 +175,7 @@ function calc(){
     $('resD').innerHTML=kpi('Tinggi air h (m)',f(h))+kpi('Kedalaman total (m)',f(H))+kpi('Dibulatkan (m)',f(Hr),'main')+kpi('Lebar atas T (m)',f(T),'main')+kpi('Kecepatan (m/s)',f(V))+kpi('Froude',f(Fr)+' · '+st)+kpi('Talud 1 : m',f(m,3));
     $('msgD').textContent='Lebar atas dihitung dari kedalaman yang dibulatkan: T = b + 2·m·H.';
     $('sketch').innerHTML=sketch(b,h,Hr,T,ang);
-    cur={nama:$('nama').value,A,Q,Sd:v('Sd'),b,Hr,T,V};
+    cur={nama:$('nama').value,A,Q,Sd:v('Sd'),b,Hr,T,V,inputs:snapshotInputs()};
   }
   // gorong-gorong
   const Sg=v('Sg')/100,ng=v('ng'),mf=v('fill'),vmax=v('vmax'),vmin=v('vmin');
@@ -200,8 +206,16 @@ function calc(){
 function renderList(){
   let h='<tr><th>Nama</th><th>Luas (ha)</th><th>Q (m³/s)</th><th>S dasar (%)</th><th>b (m)</th><th>Kedalaman (m)</th><th>Lebar atas (m)</th><th>V paritan (m/s)</th><th>Gorong-gorong</th></tr>';
   if(!rows.length)h+='<tr><td colspan="9" style="text-align:left;color:var(--mute)">Belum ada. Klik "Tambah hasil saat ini ke daftar".</td></tr>';
-  rows.forEach(r=>{h+=`<tr><td>${r.nama.replace(/</g,'&lt;')}</td><td>${f(r.A,1)}</td><td>${f(r.Q)}</td><td>${f(r.Sd,1)}</td><td>${f(r.b)}</td><td>${f(r.Hr)}</td><td>${f(r.T)}</td><td>${f(r.V)}</td><td>${r.culv||'-'}</td></tr>`});
+  rows.forEach((r,i)=>{
+    const nameCell=r.inputs?`<button class="rowload" data-i="${i}" title="Muat ulang semua isian set ini">${esc(r.nama)}</button>`:esc(r.nama);
+    h+=`<tr><td>${nameCell}</td><td>${f(r.A,1)}</td><td>${f(r.Q)}</td><td>${f(r.Sd,1)}</td><td>${f(r.b)}</td><td>${f(r.Hr)}</td><td>${f(r.T)}</td><td>${f(r.V)}</td><td>${r.culv||'-'}</td></tr>`});
   $('list').innerHTML=h;
+  $('list').querySelectorAll('button.rowload').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const row=rows[parseInt(btn.dataset.i,10)];
+      if(row&&row.inputs)restoreInputs(row.inputs);
+    });
+  });
   try{localStorage.setItem('kdp_rows',JSON.stringify(rows))}catch(e){}
 }
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
