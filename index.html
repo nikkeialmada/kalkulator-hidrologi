@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalkulator Hidrologi</title>
+<meta name="description" content="Kalkulator interaktif berbahasa Indonesia untuk drainase tambang: debit maksimal metode Rasional, dimensi paritan trapesium, dan diameter gorong-gorong, lengkap dengan sketsa penampang.">
+<style>
+:root{--bg:#f6f7f9;--card:#ffffff;--ink:#1b2430;--mute:#5b6675;--line:#d9dee6;--accent:#1f5f99;--accent-ink:#ffffff;--soft:#eaf2fa;--good:#1c7c4d;--warn:#a85a00;--water:#cfe6f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1b222b;--ink:#e6ebf1;--mute:#9aa6b4;--line:#2d3744;--accent:#6aaee8;--accent-ink:#0b1520;--soft:#1f2c3a;--good:#5cc28d;--warn:#e0a05a;--water:#24435f}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1b222b;--ink:#e6ebf1;--mute:#9aa6b4;--line:#2d3744;--accent:#6aaee8;--accent-ink:#0b1520;--soft:#1f2c3a;--good:#5cc28d;--warn:#e0a05a;--water:#24435f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+h2{font-size:16px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:3px}
+input,select{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+.wide{grid-column:1/-1}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:4px}
+.kpi{background:var(--soft);border-radius:8px;padding:10px 12px}
+.kpi span{display:block;font-size:12px;color:var(--mute)}
+.kpi b{font-size:19px}
+.kpi.main{background:var(--accent);color:var(--accent-ink)}
+.kpi.main span{color:inherit;opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:12.5px}
+.scroll{overflow-x:auto}
+tr.rec td{background:var(--soft);font-weight:600}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.err{color:var(--warn);font-weight:600}
+button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+svg{width:100%;height:auto;display:block}
+svg .ln{stroke:var(--ink);fill:none;stroke-width:2}
+svg .th{stroke:var(--mute);fill:none;stroke-width:1}
+svg text{fill:var(--ink);font:12px system-ui,sans-serif}
+svg .wat{fill:var(--water);stroke:none}
+footer{color:var(--mute);font-size:12.5px;text-align:center;margin-top:24px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Kalkulator Debit Maksimal, Paritan dan Gorong-gorong</h1>
+<p class="sub">Isi data catchment, hasil langsung muncul. Parameter paritan dan gorong-gorong bisa diubah. Metode: Kirpich (tc), Mononobe (intensitas), Rasional (debit), Manning (saluran dan pipa). Nilai awal adalah contoh.</p>
+
+<div class="card">
+<h2>1. Data catchment</h2>
+<div class="fields">
+<div><label>Nama</label><input id="nama" value="Catchment Contoh"></div>
+<div><label>Luas (ha)</label><input id="A" type="number" step="any" value="35.9"></div>
+<div><label>Elevasi tertinggi (m)</label><input id="ez" type="number" step="any" value="262"></div>
+<div><label>Elevasi terendah (m)</label><input id="er" type="number" step="any" value="203"></div>
+<div><label>Panjang lintasan</label><input id="L" type="number" step="any" value="2"></div>
+<div><label>Satuan panjang</label><select id="Lu"><option value="km">km</option><option value="m">m</option></select></div>
+<div><label>Koefisien limpasan C</label><input id="C" type="number" step="any" value="0.9"></div>
+<div><label>Hujan rencana R24 (mm)</label><input id="R" type="number" step="any" value="116.07"></div>
+</div>
+<div class="res" id="resQ"></div>
+<p class="note" id="msgQ"></p>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h2>2. Paritan (trapesium)</h2>
+<div class="fields">
+<div><label>Kemiringan dasar (%)</label><input id="Sd" type="number" step="any" value="3"></div>
+<div><label>Lebar dasar b (m)</label><input id="b" type="number" step="any" value="1"></div>
+<div><label>Sudut talud (derajat)</label><input id="ang" type="number" step="any" value="50"></div>
+<div><label>Tinggi jagaan (m)</label><input id="fb" type="number" step="any" value="0.3"></div>
+<div><label>Manning n</label><input id="nd" type="number" step="any" value="0.017"></div>
+<div><label>Pembulatan kedalaman (m)</label><input id="rd" type="number" step="any" value="0.05"></div>
+</div>
+<div class="res" id="resD"></div>
+<p class="note" id="msgD"></p>
+</div>
+<div class="card">
+<h2>Sketsa penampang</h2>
+<div id="sketch"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>3. Gorong-gorong (pipa bulat)</h2>
+<div class="fields">
+<div><label>Kemiringan pipa (%)</label><input id="Sg" type="number" step="any" value="1"></div>
+<div><label>Manning n pipa</label><input id="ng" type="number" step="any" value="0.013"></div>
+<div><label>Maks. terisi y/D</label><input id="fill" type="number" step="any" value="0.8"></div>
+<div><label>Kecepatan maks. (m/s), isi sesuai standar</label><input id="vmax" type="number" step="any" value="" placeholder="belum diisi"></div>
+<div><label>Kecepatan min. (m/s)</label><input id="vmin" type="number" step="any" value="0.6"></div>
+<div class="wide"><label>Daftar diameter tersedia (m), pisahkan koma</label><input id="dlist" value="0.4,0.5,0.6,0.8,1.0,1.2,1.5,1.8,2.0,2.4"></div>
+</div>
+<div class="scroll"><table id="tg"></table></div>
+<p class="note" id="msgG">Rekomendasi = jumlah pipa paling sedikit yang kecepatannya tidak melebihi batas. Kondisi inlet (headwater), panjang dan timbunan belum dihitung.</p>
+</div>
+
+<div class="card">
+<h2>4. Daftar hitungan</h2>
+<div class="scroll"><table id="list"></table></div>
+<div class="btns">
+<button id="add">Tambah hasil saat ini ke daftar</button>
+<button class="ghost" id="csv">Salin CSV</button>
+<button class="ghost" id="clr">Kosongkan daftar</button>
+</div>
+<textarea id="csvbox" rows="6" style="display:none;margin-top:10px;width:100%" readonly aria-label="Teks CSV"></textarea>
+</div>
+
+<footer>Dibuat oleh Muhammad Gymnastiar Nikkei Almada</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), g=9.81;
+const v=id=>parseFloat($(id).value);
+const f=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d}):'-';
+function kpi(label,val,cls=''){return `<div class="kpi ${cls}"><span>${label}</span><b>${val}</b></div>`}
+function chQ(b,h,m,S,n){const A=(b+m*h)*h,P=b+2*h*Math.sqrt(1+m*m);return Math.pow(A,5/3)/Math.pow(P,2/3)*Math.sqrt(S)/n}
+function solveH(Q,b,m,S,n){let lo=1e-4,hi=30;for(let i=0;i<90;i++){const mid=(lo+hi)/2;chQ(b,mid,m,S,n)<Q?lo=mid:hi=mid}return(lo+hi)/2}
+function pipe(D,yd,S,n){const t=2*Math.acos(1-2*yd),A=D*D/8*(t-Math.sin(t)),P=t*D/2;return{Q:Math.pow(A,5/3)/Math.pow(P,2/3)*Math.sqrt(S)/n,A}}
+function solveY(D,q,S,n,maxf){let lo=1e-3,hi=maxf;for(let i=0;i<80;i++){const mid=(lo+hi)/2;pipe(D,mid,S,n).Q<q?lo=mid:hi=mid}return(lo+hi)/2}
+const baseG='Rekomendasi = 1 pipa dengan diameter terkecil yang cukup menurut kapasitas (y/D maksimal). Pipa 2 sampai 4 hanya alternatif bila kecepatan perlu diturunkan. Batas kecepatan maksimum tidak ada nilai bawaan: isi sesuai standar Anda. Kecepatan minimum 0,6 m/s mengikuti Pedoman Bina Marga 15/P/BM/2021 (cek ulang di dokumen asli). Inlet (headwater), panjang dan timbunan belum dihitung.';
+let cur=null,rows=[];
+try{rows=JSON.parse(localStorage.getItem('kdp_rows')||'[]')}catch(e){rows=[]}
+function sketch(b,h,H,T,ang){
+  const s=Math.min(280/T,150/H),cx=210,y0=40,x1=cx-T/2*s,x2=cx+T/2*s,xb1=cx-b/2*s,xb2=cx+b/2*s,yb=y0+H*s,yw=y0+(H-h)*s;
+  const xw1=xb1-(xb1-x1)*(h/H),xw2=xb2+(x2-xb2)*(h/H);
+  const r=28,a=ang*Math.PI/180,ax=xb2+r*Math.cos(a),ay=yb-r*Math.sin(a);
+  return `<svg viewBox="0 0 420 250" role="img" aria-label="Sketsa penampang paritan">
+  <polygon class="wat" points="${xw1},${yw} ${xw2},${yw} ${xb2},${yb} ${xb1},${yb}"/>
+  <polyline class="ln" points="${x1-30},${y0} ${x1},${y0} ${xb1},${yb} ${xb2},${yb} ${x2},${y0} ${x2+30},${y0}"/>
+  <line class="th" x1="${xb2}" y1="${yb}" x2="${xb2+60}" y2="${yb}" stroke-dasharray="3 3"/>
+  <path class="th" d="M ${xb2+r} ${yb} A ${r} ${r} 0 0 0 ${ax} ${ay}"/>
+  <text x="${xb2+r+6}" y="${yb-8}">${f(ang,0)}°</text>
+  <line class="th" x1="${xw1}" y1="${yw}" x2="${xw2}" y2="${yw}" stroke-dasharray="4 3"/>
+  <line class="th" x1="${x1}" y1="${y0-14}" x2="${x2}" y2="${y0-14}"/><text x="${cx}" y="${y0-20}" text-anchor="middle">T = ${f(T)} m</text>
+  <line class="th" x1="${x2+14}" y1="${y0}" x2="${x2+14}" y2="${yb}"/><text x="${x2+20}" y="${(y0+yb)/2}">H = ${f(H)}</text>
+  <line class="th" x1="${x1-14}" y1="${yb-h*s}" x2="${x1-14}" y2="${yb}"/><text x="${x1-18}" y="${yb-h*s/2}" text-anchor="end">h = ${f(h)}</text>
+  <line class="th" x1="${xb1}" y1="${yb+16}" x2="${xb2}" y2="${yb+16}"/><text x="${cx}" y="${yb+32}" text-anchor="middle">b = ${f(b)} m</text></svg>`}
+function calc(){
+  cur=null;
+  const A=v('A'),ez=v('ez'),er=v('er'),C=v('C'),R=v('R');
+  const L=v('L')*($('Lu').value==='km'?1000:1),dH=ez-er;
+  let msg=[];
+  if(!(A>0&&L>0&&C>0&&R>0))msg.push('Luas, panjang, C dan R24 harus lebih dari nol.');
+  if(!(dH>0))msg.push('Elevasi tertinggi harus lebih besar dari elevasi terendah.');
+  if(msg.length){$('resQ').innerHTML='';$('msgQ').innerHTML='<span class="err">'+msg.join(' ')+'</span>';$('resD').innerHTML='';$('tg').innerHTML='';$('sketch').innerHTML='';return}
+  const S=dH/L,tc=0.01947*Math.pow(L,0.77)*Math.pow(S,-0.385),th=tc/60;
+  const I=R/24*Math.pow(24/th,2/3),Q=0.278*C*I*A/100,vA=C*R*A*10,vB=Q*tc*60;
+  $('resQ').innerHTML=kpi('Debit maksimal Q (m³/s)',f(Q),'main')+kpi('Beda tinggi (m)',f(dH,1))+kpi('Kemiringan lahan',f(S,4))+kpi('tc Kirpich (menit)',f(tc,1))+kpi('Intensitas (mm/jam)',f(I,1))+kpi('Vol A: C·R24·A (m³)',f(vA,0))+kpi('Vol B: Q·tc (m³)',f(vB,0));
+  $('msgQ').textContent='Vol A = limpasan hujan 24 jam (penampungan penuh). Vol B = volume selama tc (peredam puncak).';
+  // paritan
+  const Sd=v('Sd')/100,b=v('b'),ang=v('ang'),fb=v('fb'),nd=v('nd'),rd=v('rd')||0.05;
+  if(!(Sd>0&&b>=0&&ang>0&&ang<90&&nd>0&&fb>=0)){$('resD').innerHTML='';$('msgD').innerHTML='<span class="err">Periksa parameter paritan (sudut talud 1–89°).</span>';$('sketch').innerHTML=''}
+  else{
+    const m=1/Math.tan(ang*Math.PI/180),h=solveH(Q,b,m,Sd,nd),Aw=(b+m*h)*h,V=Q/Aw,Tw=b+2*m*h,Fr=V/Math.sqrt(g*Aw/Tw);
+    const H=h+fb,Hr=Math.ceil(H/rd-1e-9)*rd,T=b+2*m*Hr;
+    const st=Fr<0.9?'Tenang':Fr<=1.1?'Mendekati kritis':'Superkritis';
+    $('resD').innerHTML=kpi('Tinggi air h (m)',f(h))+kpi('Kedalaman total (m)',f(H))+kpi('Dibulatkan (m)',f(Hr),'main')+kpi('Lebar atas T (m)',f(T),'main')+kpi('Kecepatan (m/s)',f(V))+kpi('Froude',f(Fr)+' · '+st)+kpi('Talud 1 : m',f(m,3));
+    $('msgD').textContent='Lebar atas dihitung dari kedalaman yang dibulatkan: T = b + 2·m·H.';
+    $('sketch').innerHTML=sketch(b,h,Hr,T,ang);
+    cur={nama:$('nama').value,A,Q,Sd:v('Sd'),b,Hr,T,V};
+  }
+  // gorong-gorong
+  const Sg=v('Sg')/100,ng=v('ng'),mf=v('fill'),vmax=v('vmax'),vmin=v('vmin');
+  const hasMax=Number.isFinite(vmax)&&vmax>0,hasMin=Number.isFinite(vmin)&&vmin>0;
+  const ds=$('dlist').value.split(',').map(x=>parseFloat(x)).filter(x=>x>0).sort((a,b)=>a-b);
+  let html='<tr><th>Jumlah pipa</th><th>Diameter (m)</th><th>Kapasitas pada y/D maks (m³/s)</th><th>Terisi y/D</th><th>Kecepatan (m/s)</th><th>Status kecepatan</th></tr>',out=[];
+  $('msgG').textContent=baseG;
+  if(!(Sg>0&&ng>0&&mf>0&&mf<=0.94&&ds.length)){html='<tr><td class="err">Periksa parameter gorong-gorong (y/D maks 0–0,94).</td></tr>'}
+  else{
+    for(let N=1;N<=4;N++){
+      const D=ds.find(d=>pipe(d,mf,Sg,ng).Q*N>=Q);
+      if(!D){out.push({N,D:null});continue}
+      const q=Q/N,y=solveY(D,q,Sg,ng,mf),Vp=q/pipe(D,y,Sg,ng).A;
+      out.push({N,D,cap:pipe(D,mf,Sg,ng).Q*N,y,V:Vp});
+    }
+    const ok=out.filter(o=>o.D),recObj=out[0].D?out[0]:ok[0];
+    out.forEach(o=>{
+      if(!o.D){html+=`<tr><td>${o.N} pipa</td><td colspan="5">tidak ada diameter pada daftar yang cukup</td></tr>`;return}
+      const st=[];let bad=false;
+      if(hasMax){if(o.V>vmax){st.push('melebihi batas maks.');bad=true}else st.push('sesuai batas maks.')}else st.push('batas maks. belum diisi');
+      if(hasMin&&o.V<vmin){st.push('di bawah batas min. (risiko sedimentasi)');bad=true}
+      html+=`<tr class="${o===recObj?'rec':''}"><td>${o.N} pipa${o===recObj?' (rekomendasi)':' (alternatif)'}</td><td>Ø ${f(o.D,1)}</td><td>${f(o.cap)}</td><td>${f(o.y)}</td><td>${f(o.V)}</td><td class="${bad?'err':''}" style="text-align:left">${st.join('; ')}</td></tr>`});
+    if(recObj&&hasMax&&recObj.V>vmax)$('msgG').innerHTML='<span class="err">Kecepatan pada pipa rekomendasi melebihi batas maksimum yang Anda isi. Perlu peredam energi di ujung pipa, pipa lebih landai, atau pertimbangkan alternatif.</span> '+baseG;
+    if(cur)cur.culv=recObj?`${recObj.N} x Ø${f(recObj.D,1)} m (V ${f(recObj.V,1)} m/s${hasMax&&recObj.V>vmax?', melebihi batas':''})`:'-';
+  }
+  $('tg').innerHTML=html;
+}
+function renderList(){
+  let h='<tr><th>Nama</th><th>Luas (ha)</th><th>Q (m³/s)</th><th>S dasar (%)</th><th>b (m)</th><th>Kedalaman (m)</th><th>Lebar atas (m)</th><th>V paritan (m/s)</th><th>Gorong-gorong</th></tr>';
+  if(!rows.length)h+='<tr><td colspan="9" style="text-align:left;color:var(--mute)">Belum ada. Klik "Tambah hasil saat ini ke daftar".</td></tr>';
+  rows.forEach(r=>{h+=`<tr><td>${r.nama.replace(/</g,'&lt;')}</td><td>${f(r.A,1)}</td><td>${f(r.Q)}</td><td>${f(r.Sd,1)}</td><td>${f(r.b)}</td><td>${f(r.Hr)}</td><td>${f(r.T)}</td><td>${f(r.V)}</td><td>${r.culv||'-'}</td></tr>`});
+  $('list').innerHTML=h;
+  try{localStorage.setItem('kdp_rows',JSON.stringify(rows))}catch(e){}
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
+$('add').onclick=()=>{if(cur){rows.push(Object.assign({},cur));renderList()}};
+$('clr').onclick=()=>{rows=[];renderList()};
+$('csv').onclick=async()=>{
+  const hd=['Nama','Luas_ha','Q_m3s','S_dasar_persen','b_m','Kedalaman_m','Lebar_atas_m','V_paritan_ms','Gorong_gorong'];
+  const body=rows.map(r=>[r.nama,r.A,r.Q.toFixed(2),r.Sd,r.b,r.Hr.toFixed(2),r.T.toFixed(2),r.V.toFixed(2),r.culv||''].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(','));
+  const text=[hd.join(',')].concat(body).join('\n'),box=$('csvbox'),btn=$('csv');
+  try{await navigator.clipboard.writeText(text);btn.textContent='Tersalin';setTimeout(()=>btn.textContent='Salin CSV',1800)}
+  catch(e){box.style.display='block';box.value=text;box.select()}};
+calc();renderList();
+</script>
+</body></html>
