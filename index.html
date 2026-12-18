@@ -22,6 +22,8 @@ h2{font-size:16px;margin:0 0 12px}
 label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:3px}
 input,select{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+input[readonly]{background:var(--soft);color:var(--mute);cursor:not-allowed}
+.lock{font-size:11px;font-weight:600;color:var(--mute)}
 .wide{grid-column:1/-1}
 .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:4px}
 .kpi{background:var(--soft);border-radius:8px;padding:10px 12px}
@@ -64,7 +66,7 @@ footer a{color:var(--accent)}
 <div><label>Panjang lintasan</label><input id="L" type="number" step="any" value="2"></div>
 <div><label>Satuan panjang</label><select id="Lu"><option value="km">km</option><option value="m">m</option></select></div>
 <div><label>Koefisien limpasan C</label><input id="C" type="number" step="any" value="0.9"></div>
-<div><label>Hujan rencana R24 (mm)</label><input id="R" type="number" step="any" value="116.07"></div>
+<div><label>Hujan rencana R24 (mm) <span class="lock">🔒 terkunci</span></label><input id="R" type="number" step="any" value="116.07" readonly title="Nilai ini dikunci dan tidak bisa diubah"></div>
 </div>
 <div class="res" id="resQ"></div>
 <p class="note" id="msgQ"></p>
